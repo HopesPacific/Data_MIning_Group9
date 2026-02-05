@@ -1,0 +1,256 @@
+================================================================================
+Library Data Warehouse ETL Pipeline - Error Log Sample
+================================================================================
+ETL Version: 02_etl_pipeline.py
+Database: library_dw
+Log Date: January 12, 2025
+Processing Start: 10:23:42
+Processing End: 10:24:58
+Total Duration: 76 seconds (1 min 16 sec)
+================================================================================
+
+[2025-01-12 10:23:42] INFO: ETL Pipeline started
+[2025-01-12 10:23:42] INFO: Source directory: ../09_Source_Data/
+[2025-01-12 10:23:42] INFO: Target database: library_dw
+[2025-01-12 10:23:42] INFO: ========================================
+
+================================================================================
+PHASE 1: EXTRACTION
+================================================================================
+
+[2025-01-12 10:23:43] INFO: Starting extraction phase...
+
+--- Book Transactions Extraction ---
+[2025-01-12 10:23:43] INFO: Reading file: ../09_Source_Data/book_transactions.csv
+[2025-01-12 10:23:43] INFO: Raw records extracted: 199
+[2025-01-12 10:23:44] INFO: Columns: TransactionID, StudentID, BookISBN, CheckoutDate, ReturnDate, Department, BookCategory
+[2025-01-12 10:23:44] WARNING: Multiple date formats detected in CheckoutDate field
+[2025-01-12 10:23:44] WARNING: Department field contains 18 unique variations
+
+--- Digital Usage Extraction ---
+[2025-01-12 10:23:45] INFO: Reading file: ../09_Source_Data/digital_usage.xlsx
+[2025-01-12 10:23:45] INFO: Excel sheets found: 3 (Sheet1, Sheet2, Sheet3)
+[2025-01-12 10:23:45] INFO: Processing all sheets...
+[2025-01-12 10:23:46] INFO: Raw records extracted: 247
+[2025-01-12 10:23:46] INFO: Column 'Date' renamed to 'DownloadDate' (SQL reserved word)
+[2025-01-12 10:23:46] WARNING: Faculty field contains 23 unique variations
+
+--- Room Bookings Extraction ---
+[2025-01-12 10:23:47] INFO: Reading file: ../09_Source_Data/room_bookings.csv
+[2025-01-12 10:23:47] INFO: Raw records extracted: 180
+[2025-01-12 10:23:47] INFO: Columns: BookingID, RoomNumber, BookingDate, TimeSlot, StudentID, DurationHours, Purpose
+[2025-01-12 10:23:47] WARNING: 7 records with missing StudentID detected (walk-ins)
+
+[2025-01-12 10:23:48] INFO: Extraction complete: 626 total records
+[2025-01-12 10:23:48] INFO: ========================================
+
+================================================================================
+PHASE 2: TRANSFORMATION & DATA QUALITY
+================================================================================
+
+[2025-01-12 10:23:48] INFO: Starting transformation phase...
+
+--- Book Transactions Cleaning ---
+[2025-01-12 10:23:49] INFO: Validating dates in CheckoutDate field...
+[2025-01-12 10:23:49] WARNING: Attempting to parse date: '2024-22-03' (row 23)
+[2025-01-12 10:23:49] INFO: Detected swapped day-month: '2024-22-03' → '2024-03-22'
+[2025-01-12 10:23:50] WARNING: Attempting to parse date: 'Feb 05, 2024' (row 47)
+[2025-01-12 10:23:50] INFO: Converted text date: 'Feb 05, 2024' → '2024-02-05'
+[2025-01-12 10:23:51] WARNING: Attempting to parse date: '01/05/2024' (row 89)
+[2025-01-12 10:23:51] INFO: Converted US format: '01/05/2024' → '2024-01-05'
+[2025-01-12 10:23:52] ERROR: Unparseable date: '2024-32-01' in book_transactions row 142
+[2025-01-12 10:23:52] ERROR: Invalid date value (day 32 exceeds maximum) - Record rejected
+[2025-01-12 10:23:52] ERROR: Unparseable date: '2024-13-45' in book_transactions row 156
+[2025-01-12 10:23:52] ERROR: Invalid date value (month 13, day 45) - Record rejected
+
+[2025-01-12 10:23:53] INFO: Standardizing Department field...
+[2025-01-12 10:23:53] INFO: 'CS' → 'Computer Science'
+[2025-01-12 10:23:53] INFO: 'CompSci' → 'Computer Science'
+[2025-01-12 10:23:53] INFO: 'ENG' → 'Engineering'
+[2025-01-12 10:23:54] INFO: 'Math' → 'Mathematics'
+[2025-01-12 10:23:54] INFO: 'Bus' → 'Business'
+[2025-01-12 10:23:54] INFO: Department standardization complete: 18 → 8 unique values
+
+[2025-01-12 10:23:55] INFO: Checking for duplicate TransactionIDs...
+[2025-01-12 10:23:55] WARNING: Duplicate TransactionID 1069 detected (row 78 and row 145)
+[2025-01-12 10:23:55] WARNING: Keeping first occurrence (row 78), removing row 145
+[2025-01-12 10:23:55] WARNING: Duplicate TransactionID 1129 detected (row 92 and row 168)
+[2025-01-12 10:23:55] WARNING: Keeping first occurrence (row 92), removing row 168
+[2025-01-12 10:23:56] WARNING: Duplicate TransactionID 1171 detected (row 103 and row 187)
+[2025-01-12 10:23:56] WARNING: Keeping first occurrence (row 103), removing row 187
+[2025-01-12 10:23:56] WARNING: Duplicate TransactionID 1204 detected (row 118 and row 191)
+[2025-01-12 10:23:56] WARNING: Keeping first occurrence (row 118), removing row 191
+[2025-01-12 10:23:56] WARNING: Duplicate TransactionID 1247 detected (row 134 and row 199)
+[2025-01-12 10:23:56] WARNING: Keeping first occurrence (row 134), removing row 199
+[2025-01-12 10:23:57] INFO: Removed 5 duplicate records
+
+[2025-01-12 10:23:57] INFO: Computing derived fields...
+[2025-01-12 10:23:57] INFO: Created IsReturned flag: 158 returned, 41 not returned
+[2025-01-12 10:23:58] INFO: Calculated LoanDuration for 158 returned books
+[2025-01-12 10:23:58] INFO: Average loan duration: 28.4 days
+
+[2025-01-12 10:23:59] INFO: Book Transactions cleaning complete
+[2025-01-12 10:23:59] INFO: Clean records: 194 / 199 (97.5% success rate)
+[2025-01-12 10:23:59] INFO: ----------------------------------------
+
+--- Digital Usage Cleaning ---
+[2025-01-12 10:24:00] INFO: Validating dates in DownloadDate field...
+[2025-01-12 10:24:01] WARNING: Attempting to parse date: '2024-22-03' (row 9)
+[2025-01-12 10:24:01] ERROR: Unparseable date: '2024-22-03' in digital_usage row 9
+[2025-01-12 10:24:01] ERROR: Ambiguous date (day > 12) - Cannot determine if swapped - Record rejected
+[2025-01-12 10:24:02] WARNING: Attempting to parse date: '2024-31-10' (row 67)
+[2025-01-12 10:24:02] INFO: Detected swapped day-month: '2024-31-10' → '2024-10-31'
+[2025-01-12 10:24:03] ERROR: Unparseable date: '2024-14-09' in digital_usage row 35
+[2025-01-12 10:24:03] ERROR: Invalid month value (14) - Record rejected
+[2025-01-12 10:24:04] ERROR: Unparseable date: '2024-15-28' in digital_usage row 112
+[2025-01-12 10:24:04] ERROR: Invalid month value (15) - Record rejected
+[2025-01-12 10:24:05] ERROR: Unparseable date: '2024-00-15' in digital_usage row 203
+[2025-01-12 10:24:05] ERROR: Invalid month value (0) - Record rejected
+
+[2025-01-12 10:24:06] INFO: Standardizing Faculty field...
+[2025-01-12 10:24:06] INFO: 'ENG' → 'Engineering'
+[2025-01-12 10:24:06] INFO: 'Sci' → 'Science'
+[2025-01-12 10:24:07] INFO: 'Art' → 'Arts'
+[2025-01-12 10:24:07] INFO: 'Hlt' → 'Health'
+[2025-01-12 10:24:07] INFO: 'Tech' → 'Technology'
+[2025-01-12 10:24:08] INFO: Faculty standardization complete: 23 → 5 unique values
+
+[2025-01-12 10:24:09] INFO: Standardizing ResourceType field...
+[2025-01-12 10:24:09] INFO: 'e-Book' → 'E-book'
+[2025-01-12 10:24:09] INFO: 'ebook' → 'E-book'
+[2025-01-12 10:24:09] INFO: 'journal' → 'Journal'
+[2025-01-12 10:24:10] INFO: ResourceType standardization complete
+
+[2025-01-12 10:24:11] INFO: Digital Usage cleaning complete
+[2025-01-12 10:24:11] INFO: Clean records: 242 / 247 (98.0% success rate)
+[2025-01-12 10:24:11] INFO: ----------------------------------------
+
+--- Room Bookings Cleaning ---
+[2025-01-12 10:24:12] INFO: Validating dates in BookingDate field...
+[2025-01-12 10:24:13] INFO: All booking dates parsed successfully
+[2025-01-12 10:24:13] INFO: Converted 180 dates to ISO 8601 format
+
+[2025-01-12 10:24:14] INFO: Standardizing RoomNumber field...
+[2025-01-12 10:24:14] INFO: 'R-101' → 'R101'
+[2025-01-12 10:24:14] INFO: 'Room101' → 'R101'
+[2025-01-12 10:24:15] INFO: 'R-202' → 'R202'
+[2025-01-12 10:24:15] INFO: Room number standardization complete
+
+[2025-01-12 10:24:16] INFO: Standardizing TimeSlot field...
+[2025-01-12 10:24:16] INFO: 'Morning' → 'Morning (8AM-12PM)'
+[2025-01-12 10:24:16] INFO: 'AM' → 'Morning (8AM-12PM)'
+[2025-01-12 10:24:17] INFO: 'Afternoon' → 'Afternoon (12PM-6PM)'
+[2025-01-12 10:24:17] INFO: 'Eve' → 'Evening (6PM-10PM)'
+[2025-01-12 10:24:17] INFO: TimeSlot standardization complete
+
+[2025-01-12 10:24:18] INFO: Processing StudentID field...
+[2025-01-12 10:24:18] WARNING: Missing StudentID in BookingID 5020 (row 14) - Walk-in booking
+[2025-01-12 10:24:18] INFO: Replaced NULL StudentID with 'WALKIN-000', set IsWalkin=1
+[2025-01-12 10:24:19] WARNING: Missing StudentID in BookingID 5026 (row 31) - Walk-in booking
+[2025-01-12 10:24:19] INFO: Replaced NULL StudentID with 'WALKIN-000', set IsWalkin=1
+[2025-01-12 10:24:20] WARNING: Missing StudentID in BookingID 5032 (row 49) - Walk-in booking
+[2025-01-12 10:24:20] INFO: Replaced NULL StudentID with 'WALKIN-000', set IsWalkin=1
+[2025-01-12 10:24:21] WARNING: Missing StudentID in BookingID 5058 (row 87) - Walk-in booking
+[2025-01-12 10:24:21] INFO: Replaced NULL StudentID with 'WALKIN-000', set IsWalkin=1
+[2025-01-12 10:24:22] WARNING: Missing StudentID in BookingID 5093 (row 122) - Walk-in booking
+[2025-01-12 10:24:22] INFO: Replaced NULL StudentID with 'WALKIN-000', set IsWalkin=1
+[2025-01-12 10:24:23] WARNING: Missing StudentID in BookingID 5117 (row 153) - Walk-in booking
+[2025-01-12 10:24:23] INFO: Replaced NULL StudentID with 'WALKIN-000', set IsWalkin=1
+[2025-01-12 10:24:24] WARNING: Missing StudentID in BookingID 5142 (row 176) - Walk-in booking
+[2025-01-12 10:24:24] INFO: Replaced NULL StudentID with 'WALKIN-000', set IsWalkin=1
+[2025-01-12 10:24:24] INFO: Total walk-in bookings processed: 7
+
+[2025-01-12 10:24:25] INFO: Checking for duplicate BookingIDs...
+[2025-01-12 10:24:25] WARNING: Duplicate BookingID 5041 detected (row 45 and row 134)
+[2025-01-12 10:24:25] WARNING: Keeping first occurrence (row 45), removing row 134
+[2025-01-12 10:24:26] WARNING: Duplicate BookingID 5072 detected (row 78 and row 167)
+[2025-01-12 10:24:26] WARNING: Keeping first occurrence (row 78), removing row 167
+[2025-01-12 10:24:27] WARNING: Duplicate BookingID 5128 detected (row 156 and row 180)
+[2025-01-12 10:24:27] WARNING: Keeping first occurrence (row 156), removing row 180
+[2025-01-12 10:24:27] INFO: Removed 3 duplicate records
+
+[2025-01-12 10:24:28] INFO: Room Bookings cleaning complete
+[2025-01-12 10:24:28] INFO: Clean records: 175 / 180 (97.2% success rate)
+[2025-01-12 10:24:28] INFO: ----------------------------------------
+
+[2025-01-12 10:24:29] INFO: Transformation phase complete
+[2025-01-12 10:24:29] INFO: Total clean records: 611 / 626 (97.6% overall success)
+[2025-01-12 10:24:29] INFO: Total rejected records: 15 (2.4%)
+[2025-01-12 10:24:29] INFO: ========================================
+
+================================================================================
+PHASE 3: LOADING
+================================================================================
+
+[2025-01-12 10:24:30] INFO: Starting load phase...
+[2025-01-12 10:24:30] INFO: Connecting to database: library_dw
+[2025-01-12 10:24:31] INFO: Database connection established
+
+[2025-01-12 10:24:32] INFO: Loading Book Transactions to fact_lending...
+[2025-01-12 10:24:33] INFO: 194 records inserted into fact_lending
+[2025-01-12 10:24:33] INFO: fact_lending load successful
+
+[2025-01-12 10:24:34] INFO: Loading Digital Usage to fact_digital_usage...
+[2025-01-12 10:24:35] INFO: 242 records inserted into fact_digital_usage
+[2025-01-12 10:24:35] INFO: fact_digital_usage load successful
+
+[2025-01-12 10:24:36] INFO: Loading Room Bookings to fact_room_bookings...
+[2025-01-12 10:24:37] INFO: 175 records inserted into fact_room_bookings
+[2025-01-12 10:24:37] INFO: fact_room_bookings load successful
+
+[2025-01-12 10:24:38] INFO: Creating database indexes...
+[2025-01-12 10:24:39] INFO: Indexes created successfully
+
+[2025-01-12 10:24:40] INFO: Running referential integrity checks...
+[2025-01-12 10:24:41] INFO: All foreign key constraints validated
+[2025-01-12 10:24:41] INFO: No orphaned records detected
+
+[2025-01-12 10:24:42] INFO: Load phase complete
+[2025-01-12 10:24:42] INFO: ========================================
+
+================================================================================
+FINAL SUMMARY
+================================================================================
+
+[2025-01-12 10:24:43] INFO: ETL Pipeline execution complete
+[2025-01-12 10:24:43] INFO: 
+[2025-01-12 10:24:43] INFO: EXTRACTION SUMMARY:
+[2025-01-12 10:24:43] INFO:   - Book Transactions:  199 records extracted
+[2025-01-12 10:24:43] INFO:   - Digital Usage:      247 records extracted
+[2025-01-12 10:24:43] INFO:   - Room Bookings:      180 records extracted
+[2025-01-12 10:24:43] INFO:   - TOTAL EXTRACTED:    626 records
+[2025-01-12 10:24:43] INFO: 
+[2025-01-12 10:24:43] INFO: TRANSFORMATION SUMMARY:
+[2025-01-12 10:24:43] INFO:   - Book Transactions:  194 cleaned (5 rejected)
+[2025-01-12 10:24:43] INFO:   - Digital Usage:      242 cleaned (5 rejected)
+[2025-01-12 10:24:43] INFO:   - Room Bookings:      175 cleaned (5 rejected)
+[2025-01-12 10:24:43] INFO:   - TOTAL CLEANED:      611 records (97.6% success)
+[2025-01-12 10:24:43] INFO:   - TOTAL REJECTED:     15 records (2.4%)
+[2025-01-12 10:24:43] INFO: 
+[2025-01-12 10:24:43] INFO: LOAD SUMMARY:
+[2025-01-12 10:24:43] INFO:   - fact_lending:           194 records loaded
+[2025-01-12 10:24:43] INFO:   - fact_digital_usage:     242 records loaded
+[2025-01-12 10:24:43] INFO:   - fact_room_bookings:     175 records loaded
+[2025-01-12 10:24:43] INFO:   - TOTAL LOADED:           611 records
+[2025-01-12 10:24:43] INFO: 
+[2025-01-12 10:24:43] INFO: ERROR BREAKDOWN:
+[2025-01-12 10:24:43] INFO:   - Unparseable dates:         5 errors
+[2025-01-12 10:24:43] INFO:   - Duplicate TransactionIDs:  5 records removed
+[2025-01-12 10:24:43] INFO:   - Duplicate BookingIDs:      3 records removed
+[2025-01-12 10:24:43] INFO:   - Invalid date values:       2 errors
+[2025-01-12 10:24:43] INFO:   - TOTAL ERRORS:              15
+[2025-01-12 10:24:43] INFO: 
+[2025-01-12 10:24:43] INFO: DATA QUALITY METRICS:
+[2025-01-12 10:24:43] INFO:   - Overall Quality Score:     97.6%
+[2025-01-12 10:24:43] INFO:   - Data Completeness:         97.4%
+[2025-01-12 10:24:43] INFO:   - Date Transformation Rate:  94.5%
+[2025-01-12 10:24:43] INFO:   - Standardization Success:   100%
+[2025-01-12 10:24:43] INFO:   - Duplicate Removal:         100%
+[2025-01-12 10:24:43] INFO: 
+[2025-01-12 10:24:43] INFO: Processing time: 76 seconds (1 minute 16 seconds)
+[2025-01-12 10:24:43] INFO: Status: SUCCESS ✓
+[2025-01-12 10:24:43] INFO: 
+
+================================================================================
+END OF LOG
+================================================================================
